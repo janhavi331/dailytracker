@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Consistent Raho – Daily Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0e0e13;
+  --surface: #16161e;
+  --card: #1c1c28;
+  --border: rgba(255,255,255,0.07);
+  --border-bright: rgba(255,255,255,0.13);
+  --text: #f0f0f5;
+  --muted: #7a7a95;
+  --green: #4ade80;
+  --green-dim: rgba(74,222,128,0.12);
+  --green-bright: rgba(74,222,128,0.25);
+  --amber: #fbbf24;
+  --amber-dim: rgba(251,191,36,0.12);
+  --purple: #a78bfa;
+  --purple-dim: rgba(167,139,250,0.12);
+  --coral: #fb7185;
+  --coral-dim: rgba(251,113,133,0.12);
+  --blue: #60a5fa;
+  --blue-dim: rgba(96,165,250,0.12);
+  --teal: #2dd4bf;
+  --teal-dim: rgba(45,212,191,0.12);
+  --r: 12px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: var(--bg); color: var(--text); font-family: 'Inter', sans-serif; min-height: 100vh; }
+
+/* TOPBAR */
+.topbar { display: flex; align-items: center; justify-content: space-between; padding: 1rem 1.5rem; border-bottom: 1px solid var(--border); background: var(--surface); position: sticky; top: 0; z-index: 100; }
+.topbar-title { font-family: 'Space Grotesk', sans-serif; font-size: 18px; font-weight: 700; letter-spacing: -0.5px; }
+.topbar-title span { color: var(--green); }
+.clock-box { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 5px 12px; font-size: 13px; font-weight: 500; font-family: 'Space Grotesk', monospace; color: var(--text); }
+.date-pill { font-size: 12px; color: var(--muted); }
+
+/* LAYOUT */
+.main { max-width: 900px; margin: 0 auto; padding: 1.5rem 1rem 4rem; }
+
+/* STREAK HERO */
+.streak-hero { background: var(--card); border: 1px solid var(--border); border-radius: var(--r); padding: 1.5rem; margin-bottom: 1.5rem; display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.streak-left { display: flex; align-items: center; gap: 1rem; }
+.streak-fire { font-size: 42px; line-height: 1; }
+.streak-num { font-family: 'Space Grotesk', sans-serif; font-size: 48px; font-weight: 700; color: var(--amber); line-height: 1; }
+.streak-label { font-size: 12px; color: var(--muted); margin-top: 2px; }
+.overall-progress { flex: 1; min-width: 0; }
+.prog-top { display: flex; justify-content: space-between; margin-bottom: 6px; font-size: 12px; color: var(--muted); }
+.prog-track { background: rgba(255,255,255,0.06); border-radius: 99px; height: 6px; overflow: hidden; }
+.prog-fill { height: 6px; border-radius: 99px; background: linear-gradient(90deg, var(--green), var(--teal)); transition: width 0.5s; }
+.motivation { font-size: 13px; color: var(--green); margin-top: 8px; font-style: italic; }
+
+/* CATEGORY GRID */
+.cat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin-bottom: 1.5rem; }
+.cat-card { background: var(--card); border: 1px solid var(--border); border-radius: var(--r); padding: 1rem; cursor: pointer; transition: border-color 0.2s, transform 0.15s; }
+.cat-card:hover { border-color: var(--border-bright); transform: translateY(-1px); }
+.cat-card.active-cat { border-color: rgba(255,255,255,0.2); }
+.cat-icon { font-size: 22px; margin-bottom: 6px; }
+.cat-name { font-size: 12px; font-weight: 500; color: var(--muted); margin-bottom: 4px; }
+.cat-count { font-family: 'Space Grotesk', sans-serif; font-size: 18px; font-weight: 700; }
+.mini-check-row { display: flex; gap: 4px; margin-top: 8px; }
+.mini-check { width: 10px; height: 10px; border-radius: 3px; background: rgba(255,255,255,0.06); border: 1px solid var(--border); transition: background 0.2s; }
+.mini-check.filled { border-color: transparent; }
+
+/* TASK SECTIONS */
+.section-head { display: flex; align-items: center; justify-content: space-between; margin: 1.5rem 0 0.75rem; }
+.section-title { font-family: 'Space Grotesk', sans-serif; font-size: 15px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+.section-badge { font-size: 11px; padding: 2px 8px; border-radius: 99px; font-weight: 500; }
+.tasks { display: flex; flex-direction: column; gap: 6px; }
+.task-row { display: flex; align-items: center; gap: 12px; background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; cursor: pointer; transition: all 0.2s; user-select: none; }
+.task-row:hover { border-color: var(--border-bright); }
+.task-row.done { opacity: 0.55; }
+.task-row.done .task-main { text-decoration: line-through; color: var(--muted); }
+.task-check { width: 22px; height: 22px; border-radius: 6px; border: 1.5px solid rgba(255,255,255,0.15); flex-shrink: 0; display: flex; align-items: center; justify-content: center; transition: all 0.2s; font-size: 13px; }
+.task-row.done .task-check { background: var(--green); border-color: var(--green); }
+.task-main { font-size: 14px; font-weight: 500; flex: 1; }
+.task-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+.task-right { text-align: right; flex-shrink: 0; }
+.task-time { font-size: 11px; color: var(--muted); }
+.task-acent { font-size: 11px; padding: 2px 8px; border-radius: 99px; margin-top: 3px; display: inline-block; }
+
+/* NOTES PANEL */
+.notes-wrap { margin-top: 1.5rem; }
+.notes-box { background: var(--card); border: 1px solid var(--border); border-radius: var(--r); padding: 1rem; }
+.notes-label { font-size: 12px; color: var(--muted); margin-bottom: 8px; }
+.notes-textarea { width: 100%; background: rgba(255,255,255,0.04); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; color: var(--text); font-family: 'Inter', sans-serif; font-size: 13px; resize: none; outline: none; min-height: 80px; transition: border-color 0.2s; }
+.notes-textarea:focus { border-color: var(--border-bright); }
+.notes-textarea::placeholder { color: var(--muted); }
+
+/* BOTTOM NAV */
+.bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; background: var(--surface); border-top: 1px solid var(--border); display: flex; justify-content: center; gap: 2rem; padding: 0.75rem 1rem; }
+.nav-btn { background: none; border: none; color: var(--muted); font-family: 'Inter', sans-serif; font-size: 12px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 3px; transition: color 0.2s; padding: 0; }
+.nav-btn.active-nav, .nav-btn:hover { color: var(--text); }
+.nav-icon { font-size: 20px; line-height: 1; }
+
+/* HISTORY VIEW */
+.history-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-top: 0.75rem; }
+.hist-cell { aspect-ratio: 1; border-radius: 4px; display: flex; align-items: center; justify-content: center; font-size: 9px; font-weight: 600; cursor: default; transition: transform 0.15s; }
+.hist-cell:hover { transform: scale(1.1); }
+.day-label { font-size: 10px; color: var(--muted); text-align: center; }
+.heatmap-legend { display: flex; align-items: center; gap: 6px; margin-top: 0.75rem; font-size: 11px; color: var(--muted); }
+.legend-cell { width: 12px; height: 12px; border-radius: 3px; }
+
+/* VIEWS */
+.view { display: none; }
+.view.active { display: block; }
+
+/* Responsive */
+@media (max-width: 480px) {
+  .streak-fire { font-size: 32px; }
+  .streak-num { font-size: 36px; }
+  .cat-grid { grid-template-columns: repeat(2, 1fr); }
+}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div>
+    <div class="topbar-title">Consistent<span>Raho</span></div>
+    <div class="date-pill" id="date-label">–</div>
+  </div>
+  <div class="clock-box" id="clock">00:00</div>
+</div>
+
+<div class="main">
+
+  <!-- HOME VIEW -->
+  <div class="view active" id="view-home">
+    <!-- STREAK HERO -->
+    <div class="streak-hero">
+      <div class="streak-left">
+        <div class="streak-fire">🔥</div>
+        <div>
+          <div class="streak-num" id="streak-num">0</div>
+          <div class="streak-label">Day Streak</div>
+        </div>
+      </div>
+      <div class="overall-progress">
+        <div class="prog-top">
+          <span>Aaj ka progress</span>
+          <span id="prog-pct">0%</span>
+        </div>
+        <div class="prog-track"><div class="prog-fill" id="prog-fill" style="width:0%"></div></div>
+        <div class="motivation" id="motivation-text"></div>
+      </div>
+    </div>
+
+    <!-- CATEGORY CARDS -->
+    <div class="cat-grid" id="cat-grid"></div>
+
+    <!-- TASK SECTIONS -->
+    <div id="all-sections"></div>
+
+    <!-- NOTES -->
+    <div class="notes-wrap">
+      <div class="notes-box">
+        <div class="notes-label">📝 Aaj ka note / reflection</div>
+        <textarea class="notes-textarea" id="notes-ta" placeholder="Kuch likh lo aaj ke baare mein..." rows="3"></textarea>
+      </div>
+    </div>
+  </div>
+
+  <!-- HISTORY VIEW -->
+  <div class="view" id="view-history">
+    <div style="margin-top:1rem">
+      <div style="font-family:'Space Grotesk',sans-serif;font-size:18px;font-weight:700;margin-bottom:0.5rem">📅 Last 28 Days</div>
+      <div style="font-size:13px;color:var(--muted);margin-bottom:1rem">Kitna consistent rahi tu</div>
+      <div class="history-grid" id="hist-grid"></div>
+      <div class="heatmap-legend">
+        <div class="legend-cell" style="background:rgba(255,255,255,0.06)"></div>
+        <span>0%</span>
+        <div class="legend-cell" style="background:rgba(74,222,128,0.25)"></div>
+        <span>1–49%</span>
+        <div class="legend-cell" style="background:rgba(74,222,128,0.55)"></div>
+        <span>50–79%</span>
+        <div class="legend-cell" style="background:#4ade80"></div>
+        <span>80–100%</span>
+      </div>
+      <div id="hist-stats" style="margin-top:1.5rem;display:grid;grid-template-columns:repeat(3,1fr);gap:10px"></div>
+    </div>
+  </div>
+
+  <!-- SETTINGS VIEW -->
+  <div class="view" id="view-settings">
+    <div style="margin-top:1rem">
+      <div style="font-family:'Space Grotesk',sans-serif;font-size:18px;font-weight:700;margin-bottom:1rem">⚙️ Settings</div>
+      <div style="background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:1rem;margin-bottom:1rem">
+        <div style="font-size:13px;font-weight:500;margin-bottom:0.75rem">🗑️ Reset today's tasks</div>
+        <button onclick="resetToday()" style="background:var(--coral-dim);border:1px solid rgba(251,113,133,0.25);color:var(--coral);border-radius:8px;padding:8px 16px;cursor:pointer;font-size:13px;font-family:'Inter',sans-serif">Reset karo</button>
+      </div>
+      <div style="background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:1rem;margin-bottom:1rem">
+        <div style="font-size:13px;font-weight:500;margin-bottom:0.75rem">🗃️ Saara data clear karo</div>
+        <button onclick="clearAll()" style="background:var(--coral-dim);border:1px solid rgba(251,113,133,0.25);color:var(--coral);border-radius:8px;padding:8px 16px;cursor:pointer;font-size:13px;font-family:'Inter',sans-serif">Sab delete karo</button>
+      </div>
+      <div style="background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:1rem">
+        <div style="font-size:13px;font-weight:500;margin-bottom:4px">💡 Tips</div>
+        <div style="font-size:12px;color:var(--muted);line-height:1.7">• Subah ke tasks pehle karo<br>• Streak toota toh rukna mat — agle din se shuru karo<br>• Notes mein wajah likho agar kuch chhoota<br>• Ek baar consistent ho gayi toh habit ban jaati hai 💪</div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- BOTTOM NAV -->
+<div class="bottom-nav">
+  <button class="nav-btn active-nav" id="nav-home" onclick="switchView('home')">
+    <div class="nav-icon">🏠</div><div>Home</div>
+  </button>
+  <button class="nav-btn" id="nav-history" onclick="switchView('history')">
+    <div class="nav-icon">📅</div><div>History</div>
+  </button>
+  <button class="nav-btn" id="nav-settings" onclick="switchView('settings')">
+    <div class="nav-icon">⚙️</div><div>Settings</div>
+  </button>
+</div>
+
+<script>
+const TASKS = [
+  { id:'dsa1', cat:'dsa',  icon:'🧩', label:'DSA Question 1', sub:'Array / String / Tree', time:'08:00–09:00', color:'--purple', cdim:'--purple-dim' },
+  { id:'dsa2', cat:'dsa',  icon:'🧩', label:'DSA Question 2', sub:'DP / Graph / Backtracking', time:'09:00–10:00', color:'--purple', cdim:'--purple-dim' },
+  { id:'apt1', cat:'apt',  icon:'🔢', label:'Aptitude Topic',  sub:'Quant / Logical / Verbal', time:'10:00–11:00', color:'--amber',  cdim:'--amber-dim' },
+  { id:'java1',cat:'java', icon:'☕', label:'Java Revision',   sub:'OOP / Collections / Threads', time:'11:00–12:00', color:'--blue',   cdim:'--blue-dim' },
+  { id:'ex1',  cat:'ex',   icon:'💪', label:'Exercise',        sub:'Cardio / Strength / Yoga', time:'06:00–07:00', color:'--green',  cdim:'--green-dim' },
+  { id:'eng1', cat:'eng',  icon:'🗣️', label:'English Practice 1', sub:'Grammar / Vocab / Writing', time:'17:00–17:30', color:'--coral',  cdim:'--coral-dim' },
+  { id:'eng2', cat:'eng',  icon:'🗣️', label:'English Practice 2', sub:'Speaking / Reading / Listening', time:'20:00–20:30', color:'--coral',  cdim:'--coral-dim' },
+];
+
+const CATS = [
+  { id:'ex',   icon:'💪', name:'Exercise',  total:1, color:'--green',  cdim:'--green-dim' },
+  { id:'dsa',  icon:'🧩', name:'DSA',       total:2, color:'--purple', cdim:'--purple-dim' },
+  { id:'apt',  icon:'🔢', name:'Aptitude',  total:1, color:'--amber',  cdim:'--amber-dim' },
+  { id:'java', icon:'☕', name:'Java',       total:1, color:'--blue',   cdim:'--blue-dim' },
+  { id:'eng',  icon:'🗣️', name:'English',   total:2, color:'--coral',  cdim:'--coral-dim' },
+];
+
+const SECTIONS = [
+  { label:'🌅 Subah', ids:['ex1','dsa1','dsa2','apt1','java1'] },
+  { label:'🌆 Shaam / Raat', ids:['eng1','eng2'] },
+];
+
+const MOTIVATIONS = [
+  'Aaj ka effort kal ki success hai 🚀',
+  'Ek ek task — yahi consistency hai 💡',
+  'Thoda bhi karo, ruko mat 🔥',
+  'Streak ka asli matlab — roz dikhna 💪',
+  'Tu kar sakti hai, shuru kar 🌟',
+];
+
+function todayKey() { const d=new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
+
+function getState() {
+  const k = 'cr_state_' + todayKey();
+  const raw = localStorage.getItem(k);
+  if (raw) return JSON.parse(raw);
+  return { done: {}, notes: '' };
+}
+function saveState(s) { localStorage.setItem('cr_state_' + todayKey(), JSON.stringify(s)); }
+function getHistory() { return JSON.parse(localStorage.getItem('cr_history') || '{}'); }
+function saveHistory(h) { localStorage.setItem('cr_history', JSON.stringify(h)); }
+
+function getStreak() {
+  const h = getHistory();
+  let streak = 0;
+  const today = todayKey();
+  let d = new Date();
+  for (let i = 0; i < 365; i++) {
+    const dk = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+    if (dk === today) { d.setDate(d.getDate()-1); continue; }
+    const pct = h[dk];
+    if (pct >= 80) { streak++; d.setDate(d.getDate()-1); } else break;
+  }
+  return streak;
+}
+
+function render() {
+  const state = getState();
+  const done = state.done || {};
+  const total = TASKS.length;
+  const doneCount = TASKS.filter(t => done[t.id]).length;
+  const pct = Math.round(doneCount / total * 100);
+
+  // Update history
+  const h = getHistory();
+  h[todayKey()] = pct;
+  saveHistory(h);
+
+  document.getElementById('prog-pct').textContent = pct + '%';
+  document.getElementById('prog-fill').style.width = pct + '%';
+  document.getElementById('streak-num').textContent = getStreak();
+  document.getElementById('motivation-text').textContent = MOTIVATIONS[doneCount % MOTIVATIONS.length];
+
+  // Cat cards
+  const catGrid = document.getElementById('cat-grid');
+  catGrid.innerHTML = '';
+  CATS.forEach(c => {
+    const catDone = TASKS.filter(t => t.cat === c.id && done[t.id]).length;
+    const checks = Array.from({length: c.total}, (_,i) => `<div class="mini-check${i < catDone ? ' filled' : ''}" style="${i < catDone ? `background:var(${c.color});` : ''}"></div>`).join('');
+    catGrid.innerHTML += `
+      <div class="cat-card" style="${catDone===c.total?`border-color:var(${c.color})`:''}" >
+        <div class="cat-icon">${c.icon}</div>
+        <div class="cat-name">${c.name}</div>
+        <div class="cat-count" style="color:var(${c.color})">${catDone}/${c.total}</div>
+        <div class="mini-check-row">${checks}</div>
+      </div>`;
+  });
+
+  // Sections
+  const allSec = document.getElementById('all-sections');
+  allSec.innerHTML = '';
+  SECTIONS.forEach(sec => {
+    const secTasks = sec.ids.map(id => TASKS.find(t => t.id === id)).filter(Boolean);
+    const secDone = secTasks.filter(t => done[t.id]).length;
+    const html = `
+      <div class="section-head">
+        <div class="section-title">${sec.label}</div>
+        <span class="section-badge" style="background:rgba(255,255,255,0.06);color:var(--muted)">${secDone}/${secTasks.length}</span>
+      </div>
+      <div class="tasks">
+        ${secTasks.map(t => `
+          <div class="task-row${done[t.id]?' done':''}" onclick="toggleTask('${t.id}')">
+            <div class="task-check">${done[t.id]?'✓':''}</div>
+            <div style="flex:1;min-width:0">
+              <div class="task-main">${t.icon} ${t.label}</div>
+              <div class="task-sub">${t.sub}</div>
+            </div>
+            <div class="task-right">
+              <div class="task-time">${t.time}</div>
+              ${done[t.id]?`<div class="task-acent" style="background:var(${t.cdim});color:var(${t.color})">Done ✓</div>`:`<div class="task-acent" style="background:rgba(255,255,255,0.04);color:var(--muted)">Karo</div>`}
+            </div>
+          </div>`).join('')}
+      </div>`;
+    allSec.innerHTML += html;
+  });
+
+  // Notes
+  document.getElementById('notes-ta').value = state.notes || '';
+}
+
+function toggleTask(id) {
+  const s = getState();
+  s.done[id] = !s.done[id];
+  saveState(s);
+  render();
+}
+
+document.getElementById('notes-ta').addEventListener('input', function() {
+  const s = getState();
+  s.notes = this.value;
+  saveState(s);
+});
+
+function clock() {
+  const n = new Date();
+  const h = n.getHours(), m = n.getMinutes(), sec = n.getSeconds();
+  const ap = h>=12?'PM':'AM'; const hh = h%12||12;
+  document.getElementById('clock').textContent = `${hh}:${m<10?'0'+m:m}:${sec<10?'0'+sec:sec} ${ap}`;
+}
+function setDateLabel() {
+  const d = new Date();
+  document.getElementById('date-label').textContent = d.toLocaleDateString('hi-IN', {weekday:'long', day:'numeric', month:'long', year:'numeric'});
+}
+
+function switchView(v) {
+  document.querySelectorAll('.view').forEach(el => el.classList.remove('active'));
+  document.getElementById('view-'+v).classList.add('active');
+  document.querySelectorAll('.nav-btn').forEach(el => el.classList.remove('active-nav'));
+  document.getElementById('nav-'+v).classList.add('active-nav');
+  if (v === 'history') renderHistory();
+}
+
+function renderHistory() {
+  const h = getHistory();
+  const grid = document.getElementById('hist-grid');
+  grid.innerHTML = '';
+  const days = [];
+  const d = new Date();
+  for (let i = 27; i >= 0; i--) {
+    const dd = new Date(d); dd.setDate(d.getDate() - i);
+    const dk = `${dd.getFullYear()}-${String(dd.getMonth()+1).padStart(2,'0')}-${String(dd.getDate()).padStart(2,'0')}`;
+    const pct = h[dk] || 0;
+    let bg = 'rgba(255,255,255,0.06)';
+    if (pct >= 80) bg = '#4ade80';
+    else if (pct >= 50) bg = 'rgba(74,222,128,0.55)';
+    else if (pct > 0) bg = 'rgba(74,222,128,0.25)';
+    const label = dd.getDate();
+    days.push({dk, pct, bg, label});
+  }
+  days.forEach(d => {
+    grid.innerHTML += `<div class="hist-cell" style="background:${d.bg}" title="${d.dk}: ${d.pct}%">${d.pct>0?d.label:''}</div>`;
+  });
+
+  const stats = document.getElementById('hist-stats');
+  const completed = days.filter(d=>d.pct>=80).length;
+  const best = Math.max(...days.map(d=>d.pct));
+  const avg = Math.round(days.filter(d=>d.pct>0).reduce((a,b)=>a+b.pct,0) / (days.filter(d=>d.pct>0).length || 1));
+  stats.innerHTML = `
+    <div style="background:var(--card);border:1px solid var(--border);border-radius:10px;padding:1rem;text-align:center">
+      <div style="font-size:24px;font-weight:700;font-family:'Space Grotesk',sans-serif;color:var(--green)">${completed}</div>
+      <div style="font-size:11px;color:var(--muted);margin-top:2px">Full days (≥80%)</div>
+    </div>
+    <div style="background:var(--card);border:1px solid var(--border);border-radius:10px;padding:1rem;text-align:center">
+      <div style="font-size:24px;font-weight:700;font-family:'Space Grotesk',sans-serif;color:var(--amber)">${best}%</div>
+      <div style="font-size:11px;color:var(--muted);margin-top:2px">Best day</div>
+    </div>
+    <div style="background:var(--card);border:1px solid var(--border);border-radius:10px;padding:1rem;text-align:center">
+      <div style="font-size:24px;font-weight:700;font-family:'Space Grotesk',sans-serif;color:var(--purple)">${avg}%</div>
+      <div style="font-size:11px;color:var(--muted);margin-top:2px">Average</div>
+    </div>`;
+}
+
+function resetToday() { if(confirm('Aaj ke tasks reset karo?')) { localStorage.removeItem('cr_state_'+todayKey()); render(); } }
+function clearAll() { if(confirm('Saara data delete karo? Streak bhi jaayega!')) { Object.keys(localStorage).filter(k=>k.startsWith('cr_')).forEach(k=>localStorage.removeItem(k)); render(); } }
+
+setInterval(clock, 1000); clock();
+setDateLabel();
+render();
+</script>
+</body>
+</html>
